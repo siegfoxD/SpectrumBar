@@ -1,7 +1,7 @@
 'use strict';
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),arena=document.querySelector('#arena'),$=id=>document.getElementById(id);
 const W=1200,H=700,TAU=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=(a,b)=>a+Math.random()*(b-a),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),diff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
-const configs=[{name:'伪龙炉心',image:'dragon.webp',color:'#ff7542',light:'#ffcd64',skill:'1d10',ult:'1d10',kind:'beam'},{name:'游隼',image:'falcon.webp',color:'#a980ff',light:'#e9ceff',skill:'1d10',ult:'1d10',kind:'slash'},{name:'雾锋塞壬',image:'siren.webp',color:'#3dace6',light:'#bffaff',skill:'1d10',ult:'1d10',kind:'siren',bgm:'siren-96k.mp3',theme:'海的女儿·续'}];
+const configs=[{name:'伪龙炉心',image:'dragon.webp',color:'#ff7542',light:'#ffcd64',skill:'1d10',ult:'1d10',kind:'beam'},{name:'游隼',image:'falcon.webp',color:'#a980ff',light:'#e9ceff',skill:'1d10',ult:'1d10',kind:'slash'},{name:'雾锋塞壬',image:'siren-v033.webp',color:'#3dace6',light:'#bffaff',skill:'1d10',ult:'1d10',kind:'siren',bgm:'siren-96k.mp3',theme:'海的女儿·续'}];
 configs.forEach(c=>{c.img=new Image();c.img.src=c.image});
 let fighters=[],particles=[],shots=[],rings=[],slashes=[],labels=[],mode='solo',difficulty='normal',choosing=true,selection=[0,1],paused=false,ended=false,seconds=90,round=0,shake=0,freeze=0,flash=0,elapsed=0,last=performance.now(),calloutTimer=0,sound=false,audioCtx,keys=new Set(),view={x:0,y:0,s:1};
 let musicEnabled=true,roundTheme=null;
