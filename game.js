@@ -23,7 +23,23 @@ if(type==='skill'){if(f.skill>0)return;f.skill=2.3;f.energy=clamp(f.energy+15,0,
 if(type==='ult'){if(f.energy<100)return;f.energy=0;const mult=roll(f,true);const q=angle(f,other),start={x:f.x,y:f.y};if(c.kind==='beam'){beam(start,other,c.light,.7,80);beam(start,{x:other.x,y:other.y},c.color,.65,125);for(let j=0;j<5;j++)ring(other.x+rand(-90,90),other.y+rand(-90,90),c.color,rand(160,330),.6+j*.08)}else{for(let j=0;j<7;j++)slash(other.x+rand(-70,70),other.y+rand(-70,70),rand(0,TAU),c.light,rand(130,260),.55+j*.035);beam(start,other,c.color,.6,16)}burst(other.x,other.y,c.color,135,700);hit(other,24*mult,q,720,c.color);freeze=.13;flash=.22;shake=23;recoil(f,380);audio(65,.1,.45)}
 }
 function thrust(f){if(f.boost>0)return;f.boost=.16;f.vx+=Math.cos(f.a)*210;f.vy+=Math.sin(f.a)*210;burst(f.x-Math.cos(f.a)*38,f.y-Math.sin(f.a)*38,f.c.color,8,140)}
-function ai(f,o,dt){const a=angle(f,o),d=Math.hypot(f.x-o.x,f.y-o.y),delta=diff(a,f.a);f.spin+=clamp(delta*10,-12,12)*dt;f.spin*=Math.pow(.11,dt);if(d>190&&Math.abs(delta)<.65&&f.boost<=0)thrust(f);if(d<145){f.vx-=Math.cos(a)*130*dt;f.vy-=Math.sin(a)*130*dt}if(Math.abs(delta)<.21){if(d<460&&f.atk<=0)fire(f,'basic');if(d<750&&f.skill<=0&&Math.random()<dt*3)fire(f,'skill')}if(f.energy>=100&&Math.abs(delta)<.5)fire(f,'ult')}
+function ai(f,o,dt){
+if(mode!=='solo'){const a=angle(f,o),d=Math.hypot(f.x-o.x,f.y-o.y),delta=diff(a,f.a);f.spin+=clamp(delta*10,-12,12)*dt;f.spin*=Math.pow(.11,dt);if(d>190&&Math.abs(delta)<.65&&f.boost<=0)thrust(f);if(d<145){f.vx-=Math.cos(a)*130*dt;f.vy-=Math.sin(a)*130*dt}if(Math.abs(delta)<.21){if(d<460&&f.atk<=0)fire(f,'basic');if(d<750&&f.skill<=0&&Math.random()<dt*3)fire(f,'skill')}if(f.energy>=100&&Math.abs(delta)<.5)fire(f,'ult')return}
+const a=angle(f,o),d=Math.hypot(f.x-o.x,f.y-o.y);
+f.aiThink=(f.aiThink||0)-dt;
+if(f.aiThink<=0){f.aiThink=.28;f.aiAim=a+rand(-.16,.16)}
+const delta=diff(f.aiAim,f.a);
+f.spin+=clamp(delta*7,-8,8)*dt;f.spin*=Math.pow(.11,dt);
+if(d>240&&Math.abs(delta)<.65&&f.boost<=0){thrust(f);f.boost=.25}
+if(d<145){f.vx-=Math.cos(a)*90*dt;f.vy-=Math.sin(a)*90*dt}
+f.aiRest=(f.aiRest||0)-dt;
+if(f.aiRest>0)return;
+if(f.energy>=100&&Math.abs(delta)<.35){fire(f,'ult');f.aiRest=1.2;return}
+if(Math.abs(delta)<.21){
+if(d<750&&f.skill<=0&&Math.random()<dt*1.8){fire(f,'skill');f.skill=3.3;f.aiRest=.65;return}
+if(d<460&&f.atk<=0){fire(f,'basic');f.atk=.52}
+}
+}
 const maps=[['a','d','w','j','k','l','s'],['arrowleft','arrowright','arrowup','1','2','3','arrowdown']];
 function player(f,dt,map){if(keys.has(map[6])){f.vx*=Math.pow(.02,dt);f.vy*=Math.pow(.02,dt);}if(keys.has(map[0]))f.spin-=dt*19;if(keys.has(map[1]))f.spin+=dt*19;f.spin*=Math.pow(.24,dt);if(keys.has(map[2]))thrust(f);if(keys.has(map[3]))fire(f,'basic');if(keys.has(map[4]))fire(f,'skill');if(keys.has(map[5]))fire(f,'ult')}
 function update(dt){if(paused||choosing)return;if(ended){shake*=Math.pow(.02,dt);flash=Math.max(0,flash-dt);return}elapsed+=dt;seconds=Math.max(0,seconds-dt);if(seconds===0){finish();return}calloutTimer-=dt;if(calloutTimer<0)$('callout').style.opacity=0;shake*=Math.pow(.02,dt);flash=Math.max(0,flash-dt);for(const f of fighters){f.atk-=dt;f.skill-=dt;f.boost-=dt;f.hit=Math.max(0,f.hit-dt);f.energy=clamp(f.energy+dt*2,0,100);const o=fighters[1-f.i];if(mode==='auto'||(mode==='solo'&&f.i===1))ai(f,o,dt);else player(f,dt,maps[f.i]);f.a+=f.spin*dt;f.vx*=Math.pow(.77,dt);f.vy*=Math.pow(.77,dt);const speed=Math.hypot(f.vx,f.vy);if(speed>780){f.vx*=780/speed;f.vy*=780/speed}f.x+=f.vx*dt;f.y+=f.vy*dt;for(const [p,v,min,max] of [['x','vx',85,W-85],['y','vy',155,H-85]]){if(f[p]<min||f[p]>max){f[p]=clamp(f[p],min,max);f[v]*=-.84;f.spin+=rand(-2.2,2.2);ring(f.x,f.y,f.c.color,76,.25)}}f.lastTrail-=dt;if(f.lastTrail<=0){f.trail.unshift({x:f.x,y:f.y,a:f.a});if(f.trail.length>9)f.trail.pop();f.lastTrail=.035}}
