@@ -3,7 +3,7 @@ const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),arena=d
 const W=1200,H=700,TAU=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=(a,b)=>a+Math.random()*(b-a),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),diff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const configs=[{name:'伪龙炉心',image:'dragon.webp',color:'#ff7542',light:'#ffcd64',skill:'1d10',ult:'1d10',kind:'beam'},{name:'游隼',image:'falcon.webp',color:'#a980ff',light:'#e9ceff',skill:'1d10',ult:'1d10',kind:'slash'}];
 configs.forEach(c=>{c.img=new Image();c.img.src=c.image});
-let fighters=[],particles=[],shots=[],rings=[],slashes=[],labels=[],mode='solo',choosing=true,selection=[0,1],paused=false,ended=false,seconds=90,round=0,shake=0,freeze=0,flash=0,elapsed=0,last=performance.now(),calloutTimer=0,sound=false,audioCtx,keys=new Set(),view={x:0,y:0,s:1};
+let fighters=[],particles=[],shots=[],rings=[],slashes=[],labels=[],mode='solo',difficulty='normal',choosing=true,selection=[0,1],paused=false,ended=false,seconds=90,round=0,shake=0,freeze=0,flash=0,elapsed=0,last=performance.now(),calloutTimer=0,sound=false,audioCtx,keys=new Set(),view={x:0,y:0,s:1};
 const stars=Array.from({length:95},()=>({x:rand(0,W),y:rand(0,H),r:rand(.5,1.8),a:rand(.15,.65)}));
 function audio(freq=100,volume=.045,duration=.15){if(!sound)return;try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(25,freq*.28),t+duration);g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+duration);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration)}catch{}}
 function spawn(i){return {i,c:configs[selection[i]],x:i?900:300,y:350,vx:i?-120:120,vy:i?80:-80,a:i?Math.PI:0,spin:0,hp:100,energy:0,atk:0,skill:0,boost:0,hit:0,trail:[],lastTrail:0}}
@@ -23,8 +23,34 @@ if(type==='skill'){if(f.skill>0)return;f.skill=2.3;f.energy=clamp(f.energy+15,0,
 if(type==='ult'){if(f.energy<100)return;f.energy=0;const mult=roll(f,true);const q=angle(f,other),start={x:f.x,y:f.y};if(c.kind==='beam'){beam(start,other,c.light,.7,80);beam(start,{x:other.x,y:other.y},c.color,.65,125);for(let j=0;j<5;j++)ring(other.x+rand(-90,90),other.y+rand(-90,90),c.color,rand(160,330),.6+j*.08)}else{for(let j=0;j<7;j++)slash(other.x+rand(-70,70),other.y+rand(-70,70),rand(0,TAU),c.light,rand(130,260),.55+j*.035);beam(start,other,c.color,.6,16)}burst(other.x,other.y,c.color,135,700);hit(other,24*mult,q,720,c.color);freeze=.13;flash=.22;shake=23;recoil(f,380);audio(65,.1,.45)}
 }
 function thrust(f){if(f.boost>0)return;f.boost=.16;f.vx+=Math.cos(f.a)*210;f.vy+=Math.sin(f.a)*210;burst(f.x-Math.cos(f.a)*38,f.y-Math.sin(f.a)*38,f.c.color,8,140)}
+// Easy/normal choose a heading only at intervals, not every frame.
+function casualAi(f,o,dt){
+const easy=difficulty==='easy',a=angle(f,o),d=Math.hypot(f.x-o.x,f.y-o.y);
+f.aiThink=(f.aiThink||0)-dt;
+if(f.aiThink<=0){
+ f.aiThink=rand(.9,1.8);
+ f.aiTarget=Math.random()<(easy?.06:.42);
+ f.aiAim=f.aiTarget?a+rand(-.3,.3):rand(-Math.PI,Math.PI);
+}
+const delta=diff(f.aiAim,f.a),aim=Math.abs(diff(a,f.a));
+f.spin+=clamp(delta*(easy?3.2:5),-6,6)*dt;f.spin*=Math.pow(.19,dt);
+if(f.boost<=0&&Math.abs(delta)<.85&&(!f.aiTarget||d>300)&&Math.random()<dt*(easy?1.5:2.4)){thrust(f);f.boost=easy?.65:.42}
+if(d<220){f.vx-=Math.cos(a)*120*dt;f.vy-=Math.sin(a)*120*dt}
+f.aiRest=(f.aiRest||0)-dt;
+if(f.aiRest>0)return;
+// Ultimate tracks automatically in the shared combat rules. Only allow these AI
+// levels to use it when naturally aligned, with a reaction delay.
+if(f.energy>=100&&aim<.27&&d>200&&Math.random()<dt*(easy?.65:1.4)){fire(f,'ult');f.aiRest=1.35;return}
+if(f.aiTarget&&aim>.35)return;
+const safeSkill=f.c.kind!=='slash'||d>=320;
+if(safeSkill&&f.skill<=0&&Math.random()<dt*(easy?.8:1.35)){
+ fire(f,'skill');f.skill=easy?4.2:3.6;f.aiRest=easy?.95:.75;return;
+}
+if(f.atk<=0&&Math.random()<dt*(easy?1.6:2.5)){fire(f,'basic');f.atk=easy?.8:.6}
+}
 function ai(f,o,dt){
-if(mode!=='solo'){const a=angle(f,o),d=Math.hypot(f.x-o.x,f.y-o.y),delta=diff(a,f.a);f.spin+=clamp(delta*10,-12,12)*dt;f.spin*=Math.pow(.11,dt);if(d>190&&Math.abs(delta)<.65&&f.boost<=0)thrust(f);if(d<145){f.vx-=Math.cos(a)*130*dt;f.vy-=Math.sin(a)*130*dt}if(Math.abs(delta)<.21){if(d<460&&f.atk<=0)fire(f,'basic');if(d<750&&f.skill<=0&&Math.random()<dt*3)fire(f,'skill')}if(f.energy>=100&&Math.abs(delta)<.5)fire(f,'ult')return}
+if(mode!=='solo'){const a=angle(f,o),d=Math.hypot(f.x-o.x,f.y-o.y),delta=diff(a,f.a);f.spin+=clamp(delta*10,-12,12)*dt;f.spin*=Math.pow(.11,dt);if(d>190&&Math.abs(delta)<.65&&f.boost<=0)thrust(f);if(d<145){f.vx-=Math.cos(a)*130*dt;f.vy-=Math.sin(a)*130*dt}if(Math.abs(delta)<.21){if(d<460&&f.atk<=0)fire(f,'basic');if(d<750&&f.skill<=0&&Math.random()<dt*3)fire(f,'skill')}if(f.energy>=100&&Math.abs(delta)<.5)fire(f,'ult');return}
+if(difficulty!=='hard'){casualAi(f,o,dt);return}
 const a=angle(f,o),d=Math.hypot(f.x-o.x,f.y-o.y);
 f.aiThink=(f.aiThink||0)-dt;
 if(f.aiThink<=0){f.aiThink=.28;f.aiAim=a+rand(-.16,.16)}
@@ -57,11 +83,14 @@ function tick(t){let dt=Math.min(.035,(t-last)/1000);last=t;if(freeze>0&&!paused
 function setPause(v){if(ended||choosing)return;keys.clear();paused=v;$('pauseLayer').classList.toggle('hidden',!v);$('pause').textContent=v?'继续':'暂停'}
 const hints={auto:'双方自动飞行、攻击及释放必杀。',solo:'按住推进和旋转，或点击下方操作按钮。',duo:'1P：A/D W/S J/K/L · 2P：方向键 1/2/3'};
 const modeNames={solo:'单人挑战',auto:'AI 观战',duo:'双人对战'};
+const difficultyNames={easy:'简单',normal:'普通',hard:'困难'};
+const difficultyHints={easy:'大多随机转向与攻击',normal:'偶尔瞄准，其余随机攻击',hard:'精准追击与攻击'};
+const matchMode=()=>modeNames[mode]+(mode==='solo'?' · '+difficultyNames[difficulty]:'');
 function updateHud(){document.querySelectorAll('.fighter').forEach((node,i)=>{const c=fighters[i].c;node.querySelector('img').src=c.image;node.querySelector('b').textContent=c.name+(mode==='auto'?' · AI':i===0?' · 你':mode==='duo'?' · 2P':' · AI');node.querySelector('.health>div').style.background='linear-gradient(90deg,'+c.color+','+c.light+')';node.querySelector('.energy>div').style.background=c.light;node.querySelector('img').style.borderColor=c.color})}
-function drawRoster(){for(let slot=0;slot<2;slot++){const el=$('roster'+slot);el.replaceChildren();configs.forEach((c,i)=>{const b=document.createElement('button');b.className='character-card'+(selection[slot]===i?' active':'');b.style.setProperty('--accent',c.light);b.style.setProperty('--card',c.color+'33');b.setAttribute('aria-pressed',String(selection[slot]===i));const img=document.createElement('img');img.src=c.image;img.alt='';const n=document.createElement('b');n.textContent=c.name;b.append(img,n);b.onclick=()=>{selection[slot]=i;drawRoster()};el.append(b)})}document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));$('side0').textContent=mode==='auto'?'左侧斗士':mode==='duo'?'玩家 1':'你的角色';$('side1').textContent=mode==='duo'?'玩家 2':mode==='auto'?'右侧斗士':'电脑对手'}
+function drawRoster(){for(let slot=0;slot<2;slot++){const el=$('roster'+slot);el.replaceChildren();configs.forEach((c,i)=>{const b=document.createElement('button');b.className='character-card'+(selection[slot]===i?' active':'');b.style.setProperty('--accent',c.light);b.style.setProperty('--card',c.color+'33');b.setAttribute('aria-pressed',String(selection[slot]===i));const img=document.createElement('img');img.src=c.image;img.alt='';const n=document.createElement('b');n.textContent=c.name;b.append(img,n);b.onclick=()=>{selection[slot]=i;drawRoster()};el.append(b)})}document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));$('difficultyPicker').classList.toggle('hidden',mode!=='solo');document.querySelectorAll('[data-difficulty]').forEach(b=>{const active=b.dataset.difficulty===difficulty;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});$('difficultyHint').textContent=difficultyHints[difficulty];$('side0').textContent=mode==='auto'?'左侧斗士':mode==='duo'?'玩家 1':'你的角色';$('side1').textContent=mode==='duo'?'玩家 2':mode==='auto'?'右侧斗士':'电脑对手'}
 function openLobby(){choosing=true;keys.clear();$('lobby').classList.remove('hidden');$('touch').classList.add('hidden');$('overlay').classList.add('hidden');$('pauseLayer').classList.add('hidden');$('pause').disabled=true;$('reset').disabled=true;$('hint').textContent='选择角色后开始对战。';drawRoster()}
-function startMatch(){choosing=false;$('lobby').classList.add('hidden');$('touch').classList.toggle('hidden',mode==='auto');$('pause').disabled=false;$('reset').disabled=false;$('hint').textContent=hints[mode];$('modeBadge').textContent=modeNames[mode];$('selectedMode').textContent=modeNames[mode];reset();canvas.focus({preventScroll:true})}
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;drawRoster()});$('start').onclick=startMatch;$('choose').onclick=openLobby;$('chooseAgain').onclick=openLobby;$('pause').onclick=()=>setPause(!paused);$('resume').onclick=()=>{setPause(false);canvas.focus()};$('again').onclick=startMatch;$('reset').onclick=startMatch;$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.()};$('sound').onclick=()=>{sound=!sound;$('sound').textContent='音效：'+(sound?'开':'关');if(sound)audio(260)};
+function startMatch(){choosing=false;$('lobby').classList.add('hidden');$('touch').classList.toggle('hidden',mode==='auto');$('pause').disabled=false;$('reset').disabled=false;$('hint').textContent=hints[mode];$('modeBadge').textContent=matchMode();$('selectedMode').textContent=matchMode();reset();canvas.focus({preventScroll:true})}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;drawRoster()});document.querySelectorAll('[data-difficulty]').forEach(b=>b.onclick=()=>{difficulty=b.dataset.difficulty;drawRoster()});$('start').onclick=startMatch;$('choose').onclick=openLobby;$('chooseAgain').onclick=openLobby;$('pause').onclick=()=>setPause(!paused);$('resume').onclick=()=>{setPause(false);canvas.focus()};$('again').onclick=startMatch;$('reset').onclick=startMatch;$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.()};$('sound').onclick=()=>{sound=!sound;$('sound').textContent='音效：'+(sound?'开':'关');if(sound)audio(260)};
 function normalize(k){if(mode==='solo')return ({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s'})[k]||k;return k}
 function press(k){if(choosing||paused||ended||mode==='auto')return;keys.add(k);const i=maps[0].includes(k)?0:maps[1].includes(k)&&mode==='duo'?1:-1;if(i<0)return;const f=fighters[i],m=maps[i];if(k===m[0]){f.a-=.19;f.spin-=1.8}if(k===m[1]){f.a+=.19;f.spin+=1.8}if(k===m[2])thrust(f);if(k===m[3])fire(f,'basic');if(k===m[4])fire(f,'skill');if(k===m[5])fire(f,'ult');if(k===m[6]){f.vx*=.55;f.vy*=.55}}
 window.addEventListener('keydown',e=>{const k=normalize(e.key.toLowerCase());if(!choosing&&(maps.some(m=>m.includes(k))||k===' ')){e.preventDefault();if(k===' '&&!e.repeat)setPause(!paused);else if(!e.repeat)press(k);else keys.add(k)}},true);
