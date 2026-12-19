@@ -103,4 +103,6 @@ pad.addEventListener('pointermove',moveStick);
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,e=>{if(e.pointerId===stick.id)clearStick()});
 window.addEventListener('blur',clearStick);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearStick();keys.clear()}});
+const gameRoot=document.querySelector('main');
+for(const event of ['selectstart','dragstart','contextmenu'])gameRoot.addEventListener(event,e=>e.preventDefault());
 reset();openLobby();requestAnimationFrame(tick);
