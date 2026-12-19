@@ -11,3 +11,10 @@
 .mobile-actions button.pressed{background:#896c9b}
 @media(pointer:coarse){.mobile-controls:not(.hidden){display:block}.touch.mobile-solo{display:none!important}}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:550px){main{min-height:0;height:100dvh;padding:6px;gap:5px}.arena{min-height:0}header .brand b{font-size:15px}header .brand small,.event,.brand i,.bottom,#hint{display:none}footer{gap:4px}footer button{padding:4px 8px}.top-hud{top:5px}.lobby{padding:5px}.lobby-inner{gap:5px}.character-card img{height:65px}.lobby-title h1{font-size:20px}.lobby-mode button{padding:4px 8px}.start{padding:5px 12px}.mobile-actions{bottom:8px}#joystick{bottom:8px;width:90px}}
+
+/* Keep browser gestures from interrupting gameplay. */
+main,main *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+main img{-webkit-user-drag:none;user-select:none}
+button{touch-action:manipulation}
+#game,#joystick,.mobile-actions button,.touch button{touch-action:none}
+.arena{overscroll-behavior:contain}
