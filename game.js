@@ -20,7 +20,7 @@ function audio(freq=100,volume=.045,duration=.15){if(!sound)return;try{audioCtx 
 function energyMax(f){return f.c.energyMax??100}
 function gainEnergy(f,amount){if(f.c.kind==='beam'&&f.overload>0)return;f.energy=clamp(f.energy+amount,0,energyMax(f))}
 function spawn(i){return {i,c:configs[selection[i]],x:i?900:300,y:350,vx:i?-120:120,vy:i?80:-80,a:i?Math.PI:0,spin:0,hp:100,energy:0,atk:0,skill:0,boost:0,hit:0,trail:[],lastTrail:0,fangState:'home',fangs:[],fangDamage:0}}
-const statsVersion='0.3.21',statsUrl='https://itlxbflejpsrrgsnpagx.supabase.co/rest/v1/rpc/',statsKey='sb_publishable_lEWQSpF6FKR_FLKBgX2_hg__S6VbQR5';
+const statsVersion='0.3.22',statsUrl='https://itlxbflejpsrrgsnpagx.supabase.co/rest/v1/rpc/',statsKey='sb_publishable_lEWQSpF6FKR_FLKBgX2_hg__S6VbQR5';
 let statsMatch=null;
 async function statsRpc(name,body){const r=await fetch(statsUrl+name,{method:'POST',headers:{apikey:statsKey,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('HTTP '+r.status);return name==='get_spectrum_stats'?r.json():null}
 function recordStats(winning){const m=statsMatch;statsMatch=null;if(!m?.p_match_id)return;statsRpc('submit_spectrum_match',{...m,p_winner:winning?winning.i:-1}).catch(e=>console.warn('战绩上传失败',e))}
@@ -61,7 +61,7 @@ if(type==='ult'){if(f.energy<energyMax(f))return;f.energy=0;const mult=roll(f,tr
 }
 const fangImage=new Image();fangImage.src='boss-fang-v0320.png';let fangCache=null;
 const bossCD=(.36+.36+.36+.36+.36+.20+2.3+2.3+2.3+2.3+1.8+1.3)/12,bossDamage=(5+5+7+5+4.5+3.5+14+20+12+7+15+9)/12;
-function bossFire(f,type){if(type==='ult'){if(f.energy<energyMax(f))return;f.energy=0;f.charge={left:1.4,a:f.a,mult:roll(f,true)};f.vx=f.vy=f.spin=0;return}const key=type==='basic'?'atk':'skill',out=type==='basic';if(f[key]>0||f.fangState!==(out?'home':'parked'))return;f[key]=bossCD;f.fangDamage=bossDamage*roll(f)/4;f.fangs=fangPoints(f).map(p=>({...p,hit:false,done:false,tx:clamp(f.x+Math.cos(p.a)*460,36,W-36),ty:clamp(f.y+Math.sin(p.a)*460,118,H-36)}));f.fangState=out?'out':'back';gainEnergy(f,9.5);audio(360,.03,.12)}
+function bossFire(f,type){if(type==='ult'){if(f.energy<energyMax(f))return;f.energy=0;f.charge={left:1.4,a:f.a,mult:roll(f,true)};f.vx=f.vy=f.spin=0;return}const key=type==='basic'?'atk':'skill',out=type==='basic';if(f[key]>0||f.fangState!==(out?'home':'parked'))return;f[key]=bossCD;f.fangDamage=bossDamage*roll(f);f.fangs=fangPoints(f).map(p=>({...p,hit:false,done:false,tx:clamp(f.x+Math.cos(p.a)*460,36,W-36),ty:clamp(f.y+Math.sin(p.a)*460,118,H-36)}));f.fangState=out?'out':'back';gainEnergy(f,9.5);audio(360,.03,.12)}
 function fangPoints(f){if(f.fangState!=='home')return f.fangs;return Array.from({length:4},(_,i)=>{const a=i*Math.PI/2;return {a,x:f.x+Math.cos(a)*100,y:f.y+Math.sin(a)*100,i}})}
 function segmentDistance(x,y,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-ax-t*dx,y-ay-t*dy)}
 function bossContact(f,o,dt){if(f.fangState!=='out'&&f.fangState!=='back')return;const back=f.fangState==='back';for(const p of f.fangs){if(p.done||ended)continue;const tx=back?f.x+Math.cos(p.a)*100:p.tx,ty=back?f.y+Math.sin(p.a)*100:p.ty,dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),step=Math.min(d,850*dt),ox=p.x,oy=p.y;p.dir=Math.atan2(dy,dx);if(d){p.x+=dx/d*step;p.y+=dy/d*step}if(!p.hit&&!evading(o)&&segmentDistance(o.x,o.y,ox,oy,p.x,p.y)<60){p.hit=true;hit(o,f.fangDamage,p.dir,95,'#ff6245');gainEnergy(f,2.5)}if(d<=step)p.done=true}if(f.fangs.every(p=>p.done)){f.fangState=back?'home':'parked';if(back)f.fangs=[]}}
