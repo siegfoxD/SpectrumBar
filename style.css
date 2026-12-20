@@ -49,7 +49,7 @@ button{touch-action:manipulation}
 
 /* V0.3.25 profile, shop and wardrobe */
 .profile-bar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;justify-content:center;color:#edd0a4;font-size:12px}.profile-bar button{padding:4px 9px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profile-bar span{font-variant-numeric:tabular-nums}
-#profileDialog{color:#eee;background:#191820;border:1px solid #62536d;border-radius:12px;width:min(500px,92vw);max-height:85dvh;padding:18px;overflow:auto}#profileDialog::backdrop{background:#000b}#profileDialog [hidden]{display:none!important}.profile-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.profile-heading h2{margin:0;font-size:19px}#profileBalance,#creditReward{color:#edd0a4;font-weight:700}#creditReward:empty{display:none}#profileDialog small{color:#bbb2c4}#profileForm{display:grid;gap:8px;margin:10px 0}#nicknameInput{background:#12111b;border:1px solid #62536d;color:#fff;border-radius:6px;font:inherit;padding:10px;min-width:0;user-select:text;-webkit-user-select:text}#profileDialog button:disabled{opacity:.55;cursor:not-allowed;transform:none}#profileStatus{color:#edd0a4;font-size:13px;min-height:1.2em}.skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.skin-grid article{display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid #524459;background:#15121e;border-radius:8px;padding:8px;text-align:center}.skin-grid img{width:100%;height:clamp(100px,30dvh,230px);object-fit:contain;filter:drop-shadow(0 0 9px #dba64f55)}.skin-grid button{width:100%;padding:6px;font-size:12px}
+#profileDialog{color:#eee;background:#191820;border:1px solid #62536d;border-radius:12px;width:min(500px,92vw);max-height:85vh;max-height:85dvh;padding:18px;overflow:auto}#profileDialog::backdrop{background:#000b}#profileDialog [hidden]{display:none!important}.profile-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.profile-heading h2{margin:0;font-size:19px}#profileBalance,#creditReward{color:#edd0a4;font-weight:700}#creditReward:empty{display:none}#profileDialog small{color:#bbb2c4}#profileForm{display:grid;gap:8px;margin:10px 0}#nicknameInput{background:#12111b;border:1px solid #62536d;color:#fff;border-radius:6px;font:inherit;padding:10px;min-width:0;user-select:text;-webkit-user-select:text}#profileDialog button:disabled{opacity:.55;cursor:not-allowed;transform:none}#profileStatus{color:#edd0a4;font-size:13px;min-height:1.2em}.skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.skin-grid article{display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid #524459;background:#15121e;border-radius:8px;padding:8px;text-align:center}.skin-grid img{width:100%;height:clamp(100px,30dvh,230px);object-fit:contain;filter:drop-shadow(0 0 9px #dba64f55)}.skin-grid button{width:100%;padding:6px;font-size:12px}
 @container(max-height:350px){.profile-bar{gap:4px}.profile-bar button{padding:2px 6px;font-size:11px}}
 
 
@@ -67,3 +67,68 @@ button{touch-action:manipulation}
 .wardrobe-tracks{display:grid;gap:5px}
 .wardrobe-tracks>div{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
 .wardrobe-tracks button{flex-shrink:0;font-size:12px;padding:4px 8px}
+
+/* V0.3.28 spacious selection: let the page scroll, not the individual rosters. */
+main{height:100vh;height:100dvh}
+main.lobby-open{height:auto;min-height:100vh;min-height:100dvh}
+.arena.lobby-open{flex:none;min-height:0}
+.arena.lobby-open #game{position:absolute;inset:0}
+#lobby:not(.hidden){position:relative;inset:auto;min-height:620px;min-height:max(620px,calc(100dvh - 90px));height:auto;container-type:normal;overflow:visible;padding:24px 16px}
+#lobby .lobby-inner{height:auto;width:min(1280px,100%);gap:12px;justify-content:center}
+#lobby .matchup{flex:none;grid-template-rows:auto auto;row-gap:6px}
+#lobby .roster{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;max-height:none;overflow:visible;gap:8px}
+#lobby .character-card{padding:8px 5px 6px}
+#lobby .character-card img{height:clamp(96px,12vw,155px)}
+#lobby .character-card b{font-size:14px;min-height:2em;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#lobby .lobby-title h1{font-size:clamp(20px,3vw,30px)}
+@media(max-width:850px){
+ #lobby:not(.hidden){padding:16px 8px}
+ #lobby .roster{gap:5px}
+ #lobby .character-card img{height:clamp(70px,12vw,105px)}
+ #lobby .character-card b{font-size:12px}
+}
+@media(max-width:600px){
+ #lobby .roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #lobby .lobby-inner{gap:8px}
+ #lobby .character-card{padding:5px 2px}
+ #lobby .character-card img{height:clamp(64px,20vw,90px)}
+ #lobby .character-card b{font-size:11px}
+}
+
+/* Responsive desktop zoom, tablet portrait/landscape and short viewports. */
+.arena.lobby-open{overscroll-behavior:auto}
+@media(max-width:1000px){
+ header{flex-wrap:wrap;gap:8px}
+ .brand{min-width:0}
+ .tools{flex-wrap:wrap;max-width:100%;gap:5px;justify-content:flex-end}
+ .tools button{padding:6px 9px}
+ footer,.control,.actions{min-width:0}
+ .control{flex-wrap:wrap}
+}
+@media(min-width:601px) and (max-width:850px){
+ #lobby .roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #lobby .character-card img{height:clamp(90px,16vw,125px)}
+}
+@media(max-width:600px){
+ header{justify-content:center;gap:6px}
+ .tools{justify-content:center}
+ #lobby .matchup{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);column-gap:3px}
+ #lobby .versus{font-size:17px}
+ #lobby .roster-side h2{font-size:12px;letter-spacing:0}
+ .lobby-mode{flex-wrap:wrap;justify-content:center}
+ #lobby .profile-bar{justify-content:center}
+ .top-hud{grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr)}
+ .fighter img{width:32px;height:38px;flex-shrink:0}
+ .stats b{overflow-wrap:anywhere}
+ .meta{flex-wrap:wrap}
+ .clock{padding:4px 2px}
+}
+@media(max-height:550px) and (min-width:601px){
+ main:not(.lobby-open){min-height:0;height:100vh;height:100dvh;padding:6px 10px;gap:5px}
+ main:not(.lobby-open) .arena{min-height:120px}
+ main:not(.lobby-open) .top-hud{top:6px}
+ main:not(.lobby-open) .fighter img{width:42px;height:44px}
+ main:not(.lobby-open) .clock strong{font-size:25px}
+ main:not(.lobby-open) #hint{display:none}
+ main:not(.lobby-open) footer button{padding:4px 8px}
+}
