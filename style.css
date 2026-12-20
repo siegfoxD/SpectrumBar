@@ -51,3 +51,19 @@ button{touch-action:manipulation}
 .profile-bar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;justify-content:center;color:#edd0a4;font-size:12px}.profile-bar button{padding:4px 9px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profile-bar span{font-variant-numeric:tabular-nums}
 #profileDialog{color:#eee;background:#191820;border:1px solid #62536d;border-radius:12px;width:min(500px,92vw);max-height:85dvh;padding:18px;overflow:auto}#profileDialog::backdrop{background:#000b}#profileDialog [hidden]{display:none!important}.profile-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.profile-heading h2{margin:0;font-size:19px}#profileBalance,#creditReward{color:#edd0a4;font-weight:700}#creditReward:empty{display:none}#profileDialog small{color:#bbb2c4}#profileForm{display:grid;gap:8px;margin:10px 0}#nicknameInput{background:#12111b;border:1px solid #62536d;color:#fff;border-radius:6px;font:inherit;padding:10px;min-width:0;user-select:text;-webkit-user-select:text}#profileDialog button:disabled{opacity:.55;cursor:not-allowed;transform:none}#profileStatus{color:#edd0a4;font-size:13px;min-height:1.2em}.skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.skin-grid article{display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid #524459;background:#15121e;border-radius:8px;padding:8px;text-align:center}.skin-grid img{width:100%;height:clamp(100px,30dvh,230px);object-fit:contain;filter:drop-shadow(0 0 9px #dba64f55)}.skin-grid button{width:100%;padding:6px;font-size:12px}
 @container(max-height:350px){.profile-bar{gap:4px}.profile-bar button{padding:2px 6px;font-size:11px}}
+
+
+/* Eight fighters; preserve symmetric selection and centered VS. */
+@media(min-width:851px){.roster{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.music-list{display:grid;gap:8px;margin-top:10px}.music-list article{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;border:1px solid #473d50;border-radius:8px;padding:10px}.music-list article b,.music-list article small{grid-column:1/-1}.music-list button{white-space:normal}.shop-tabs{margin-bottom:10px}
+
+/* Compact, extensible wardrobe; shop image dimensions stay unchanged. */
+#profile-closet .skin-grid{grid-template-columns:repeat(auto-fit,minmax(100px,126px));gap:8px}
+#profile-closet .skin-grid img{height:clamp(58px,14dvh,96px)}
+#profile-closet .skin-grid article{gap:4px;padding:6px}
+.wardrobe-fighter{padding:10px;border:1px solid #524459;border-radius:8px;margin-bottom:10px}
+.wardrobe-fighter h3{margin:0 0 8px;color:#edd0a4;font-size:15px}
+.wardrobe-fighter h4{font-size:13px;margin:12px 0 6px}
+.wardrobe-tracks{display:grid;gap:5px}
+.wardrobe-tracks>div{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+.wardrobe-tracks button{flex-shrink:0;font-size:12px;padding:4px 8px}
