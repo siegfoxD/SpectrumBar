@@ -8,6 +8,7 @@ const SpectrumProfile = (() => {
   if(!Array.isArray(queue))queue=[];
   queue=queue.filter(e=>e&&typeof e.name==='string'&&typeof e.id==='string');
   const el=id=>document.getElementById(id);
+  const freeTracks=[['default','阿卡狄亚休息室'],['beam','Apoplexy'],['slash','獰猛なる器'],['siren','海的女儿·续'],['buzz','RUMBLE'],['boss','一隅的魔王'],['tini','伏于夜空']];
   const status=(msg='')=>el('profileStatus').textContent=msg;
   function render(){
     el('profileName').textContent=profile?profile.nickname:'登记昵称';
@@ -38,6 +39,7 @@ const SpectrumProfile = (() => {
     el('bossMusicDefault').textContent=profile?.boss_music_alt?'使用':'使用中';
     el('bossMusicAlt').disabled=busy||!bossMusicAvailable||!profile?.music_dathir||profile?.boss_music_alt;
     el('bossMusicAlt').textContent=profile?.boss_music_alt?'使用中':profile?.music_dathir?'使用':'未购买';
+    for(const [id] of freeTracks){const b=el('useFree-'+id);if(b){const selected=profile?.music_choice===id;b.disabled=busy||!available||selected;b.textContent=selected?'使用中':'使用'}}
     refreshUI?.();
   }
   async function request(name,action,id=null){
@@ -75,7 +77,7 @@ const SpectrumProfile = (() => {
     el('profileDialog').addEventListener('close',()=>restoreMusic?.());
     for(const [button,showMusic] of [['shopSkins',false],['shopMusic',true]])el(button).onclick=()=>{el('skinShop').hidden=showMusic;el('musicShop').hidden=!showMusic;el('shopSkins').classList.toggle('active',!showMusic);el('shopMusic').classList.toggle('active',showMusic);if(!showMusic)restoreMusic?.()};
     el('previewChariot').onclick=()=>preview?.('chariot');el('previewDathir').onclick=()=>preview?.('dathir');
-    for(const [id,label] of [['default','阿卡狄亚休息室'],['beam','Apoplexy'],['slash','獰猛なる器'],['siren','海的女儿·续'],['buzz','RUMBLE'],['boss','一隅的魔王'],['tini','伏于夜空']]){const b=document.createElement('button');b.type='button';b.textContent=label+' · 试听';b.onclick=()=>preview?.(id);el('freeTracks').append(b)}
+    for(const [id,label] of freeTracks){const row=document.createElement('article'),title=document.createElement('b'),play=document.createElement('button'),use=document.createElement('button');title.textContent=label;play.type=use.type='button';play.textContent='试听';use.id='useFree-'+id;use.textContent='使用';play.onclick=()=>preview?.(id);use.onclick=()=>{if(profile&&canOpen())run(async()=>apply(await request(profile.nickname,'music_free_'+id)))};row.append(title,play,use);el('freeTracks').append(row)}
 
     el('profileClose').onclick=()=>el('profileDialog').close();
     el('profileDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
