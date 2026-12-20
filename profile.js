@@ -26,13 +26,18 @@ const SpectrumProfile = (() => {
     const available=typeof profile?.music_chariot==='boolean';
     for(const [id,key] of [['Chariot','chariot'],['Dathir','dathir']]){
       const owned=profile?.['music_'+key],selected=profile?.music_choice===key;
-      el('buy'+id).disabled=busy||!available||owned||profile.credits<600;
-      el('buy'+id).textContent=owned?'已购买':available?'购买 · 600 信用点':'暂未开放';
+      el('buy'+id).disabled=busy||!available||owned||profile.credits<200;
+      el('buy'+id).textContent=owned?'已购买':available?'购买 · 200 信用点':'暂未开放';
       el('play'+id).disabled=busy||!owned||selected;
       el('play'+id).textContent=selected?'使用中':owned?'使用':'未购买';
     }
     el('musicAuto').disabled=busy||!available||!profile?.music_choice;
     el('musicAuto').textContent=profile?.music_choice?'使用':'使用中';
+    const bossMusicAvailable=typeof profile?.boss_music_alt==='boolean';
+    el('bossMusicDefault').disabled=busy||!bossMusicAvailable||!profile?.boss_music_alt;
+    el('bossMusicDefault').textContent=profile?.boss_music_alt?'使用':'使用中';
+    el('bossMusicAlt').disabled=busy||!bossMusicAvailable||!profile?.music_dathir||profile?.boss_music_alt;
+    el('bossMusicAlt').textContent=profile?.boss_music_alt?'使用中':profile?.music_dathir?'使用':'未购买';
     refreshUI?.();
   }
   async function request(name,action,id=null){
@@ -79,7 +84,7 @@ const SpectrumProfile = (() => {
       if(!n||n.length>24)return;
       if(await run(async()=>{apply(await request(n,'open'));write(rememberedKey,n);await flush(n)}))el('profileDialog').close();
     };
-    for(const [id,action] of [['buySkin','buy'],['equipDefault','default'],['equipSkin','equip'],['buyChariot','buy_chariot'],['buyDathir','buy_dathir'],['playChariot','music_chariot'],['playDathir','music_dathir'],['musicAuto','music_auto']])
+    for(const [id,action] of [['buySkin','buy'],['equipDefault','default'],['equipSkin','equip'],['buyChariot','buy_chariot'],['buyDathir','buy_dathir'],['playChariot','music_chariot'],['playDathir','music_dathir'],['musicAuto','music_auto'],['bossMusicDefault','boss_music_default'],['bossMusicAlt','boss_music_alt']])
       el(id).onclick=()=>{if(profile&&canOpen())run(async()=>apply(await request(profile.nickname,action)))};
     render();
     const n=read(rememberedKey,'');
@@ -99,6 +104,6 @@ const SpectrumProfile = (() => {
       onStatus('+200 信用点');
     }catch(e){console.warn('信用点待同步',e);onStatus('200 信用点待同步 · 下次联网重试')}
   }
-  return {init,start,reward,show,get name(){return profile?.nickname??null},get equipped(){return !!profile?.boss_equipped},get music(){return profile?.music_choice||''}};
+  return {init,start,reward,show,get name(){return profile?.nickname??null},get equipped(){return !!profile?.boss_equipped},get music(){return profile?.music_choice||''},get bossMusic(){return !!profile?.boss_music_alt&&!!profile?.music_dathir}};
 })();
 

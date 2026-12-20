@@ -56,3 +56,14 @@ button{touch-action:manipulation}
 /* Eight fighters; preserve symmetric selection and centered VS. */
 @media(min-width:851px){.roster{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .music-list{display:grid;gap:8px;margin-top:10px}.music-list article{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;border:1px solid #473d50;border-radius:8px;padding:10px}.music-list article b,.music-list article small{grid-column:1/-1}.music-list button{white-space:normal}.shop-tabs{margin-bottom:10px}
+
+/* Compact, extensible wardrobe; shop image dimensions stay unchanged. */
+#profile-closet .skin-grid{grid-template-columns:repeat(auto-fit,minmax(100px,126px));gap:8px}
+#profile-closet .skin-grid img{height:clamp(58px,14dvh,96px)}
+#profile-closet .skin-grid article{gap:4px;padding:6px}
+.wardrobe-fighter{padding:10px;border:1px solid #524459;border-radius:8px;margin-bottom:10px}
+.wardrobe-fighter h3{margin:0 0 8px;color:#edd0a4;font-size:15px}
+.wardrobe-fighter h4{font-size:13px;margin:12px 0 6px}
+.wardrobe-tracks{display:grid;gap:5px}
+.wardrobe-tracks>div{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+.wardrobe-tracks button{flex-shrink:0;font-size:12px;padding:4px 8px}

@@ -18,7 +18,8 @@ function updateMusicButton(){const b=$('music');b.textContent='音乐：'+(music
 function stopMusic(){bgm.pause();if(bgm.getAttribute('src')){bgm.removeAttribute('src');bgm.load()}roundTheme=null;updateMusicButton()}
 function syncMusic(){updateMusicButton();if(!roundTheme||!musicEnabled||(!choosing&&(paused||ended))||document.hidden){bgm.pause();return}bgm.volume=(roundTheme.bgmVolume??.4)*musicGain;if(bgm.getAttribute('src')!==roundTheme.bgm)bgm.src=roundTheme.bgm;const requested=roundTheme;const play=bgm.play();if(play)play.catch(()=>{if(roundTheme===requested&&musicEnabled&&(choosing||(!paused&&!ended)))$('music').title='播放受阻，点击音乐开关重试'})}
 function selectMusic(theme){if(roundTheme?.bgm!==theme?.bgm){stopMusic();roundTheme=theme}syncMusic()}
-function lobbyMusic(){const tape=tapes[SpectrumProfile.music];if(tape){selectMusic(tape);return}if(mode==='solo'){selectMusic(configs[selection[0]].bgm?configs[selection[0]]:defaultTheme);return}const choices=selection.map(i=>configs[i]).filter(c=>c.bgm);const unique=[...new Map(choices.map(c=>[c.bgm,c])).values()];const theme=unique.length>1?unique[Math.floor(Math.random()*unique.length)]:(unique[0]||defaultTheme);selectMusic(theme)}
+function fighterTheme(c){return c.kind==='boss'&&SpectrumProfile.bossMusic?tapes.dathir:c}
+function lobbyMusic(){const tape=tapes[SpectrumProfile.music];if(tape){selectMusic(tape);return}if(mode==='solo'){selectMusic(fighterTheme(configs[selection[0]]).bgm?fighterTheme(configs[selection[0]]):defaultTheme);return}const choices=selection.map(i=>fighterTheme(configs[i])).filter(c=>c.bgm);const unique=[...new Map(choices.map(c=>[c.bgm,c])).values()];const theme=unique.length>1?unique[Math.floor(Math.random()*unique.length)]:(unique[0]||defaultTheme);selectMusic(theme)}
 function startMusic(){lobbyMusic()}
 function previewMusic(id){const theme=tapes[id]|| (id==='default'?defaultTheme:configs.find(c=>c.kind===id&&c.bgm));if(theme&&choosing)selectMusic(theme)}
 let renderNeeded=true,lastHudUpdate=-Infinity;
@@ -210,7 +211,7 @@ window.addEventListener('blur',clearStick);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearStick();keys.clear()}syncMusic()});
 const gameRoot=document.querySelector('main');
 for(const event of ['selectstart','dragstart','contextmenu'])gameRoot.addEventListener(event,e=>{if(event==='selectstart'&&e.target===$('nicknameInput'))return;e.preventDefault()});
-reset();openLobby();let lastEquipped=SpectrumProfile.equipped,lastMusic=SpectrumProfile.music;SpectrumProfile.init({rpc:statsRpc,canOpen:()=>choosing,preview:previewMusic,restoreMusic:lobbyMusic,refresh:()=>{if(choosing&&lastEquipped!==SpectrumProfile.equipped)drawRoster();if(choosing&&lastMusic!==SpectrumProfile.music)lobbyMusic();lastEquipped=SpectrumProfile.equipped;lastMusic=SpectrumProfile.music}});requestAnimationFrame(tick);
+reset();openLobby();let lastEquipped=SpectrumProfile.equipped,lastMusic=SpectrumProfile.music,lastBossMusic=SpectrumProfile.bossMusic;SpectrumProfile.init({rpc:statsRpc,canOpen:()=>choosing,preview:previewMusic,restoreMusic:lobbyMusic,refresh:()=>{if(choosing&&lastEquipped!==SpectrumProfile.equipped)drawRoster();if(choosing&&(lastMusic!==SpectrumProfile.music||lastBossMusic!==SpectrumProfile.bossMusic))lobbyMusic();lastEquipped=SpectrumProfile.equipped;lastMusic=SpectrumProfile.music;lastBossMusic=SpectrumProfile.bossMusic}});requestAnimationFrame(tick);
 
 
 

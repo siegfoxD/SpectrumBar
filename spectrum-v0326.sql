@@ -4,11 +4,14 @@ BEGIN;
 ALTER TABLE public.spectrum_profiles
   ADD COLUMN IF NOT EXISTS music_chariot boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS music_dathir boolean NOT NULL DEFAULT false,
-  ADD COLUMN IF NOT EXISTS music_choice text NOT NULL DEFAULT '';
+  ADD COLUMN IF NOT EXISTS music_choice text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS boss_music_alt boolean NOT NULL DEFAULT false;
 ALTER TABLE public.spectrum_profiles DROP CONSTRAINT IF EXISTS spectrum_music_choice_check;
 ALTER TABLE public.spectrum_profiles ADD CONSTRAINT spectrum_music_choice_check CHECK (
   music_choice='' OR (music_choice='chariot' AND music_chariot) OR (music_choice='dathir' AND music_dathir)
 );
+ALTER TABLE public.spectrum_profiles DROP CONSTRAINT IF EXISTS spectrum_boss_music_check;
+ALTER TABLE public.spectrum_profiles ADD CONSTRAINT spectrum_boss_music_check CHECK (NOT boss_music_alt OR music_dathir);
 -- Expand the original fighter ID checks. No row deletion.
 ALTER TABLE public.spectrum_matches
   DROP CONSTRAINT IF EXISTS spectrum_matches_fighter_1_check,
@@ -44,7 +47,7 @@ BEGIN
   IF n IS NULL OR pg_catalog.char_length(n) NOT BETWEEN 1 AND 24 OR n ~ '[[:cntrl:]]' THEN
     RAISE EXCEPTION 'Invalid nickname';
   END IF;
-  IF p_action IS NULL OR p_action NOT IN ('open', 'reward', 'buy', 'equip', 'default', 'buy_chariot', 'buy_dathir', 'music_chariot', 'music_dathir', 'music_auto') THEN
+  IF p_action IS NULL OR p_action NOT IN ('open', 'reward', 'buy', 'equip', 'default', 'buy_chariot', 'buy_dathir', 'music_chariot', 'music_dathir', 'music_auto', 'boss_music_default', 'boss_music_alt') THEN
     RAISE EXCEPTION 'Invalid action';
   END IF;
   IF p_action = 'open' THEN
@@ -68,13 +71,13 @@ BEGIN
     END IF;
   ELSIF p_action = 'buy_chariot' THEN
     IF NOT p.music_chariot THEN
-      IF p.credits < 600 THEN RAISE EXCEPTION 'Insufficient credits'; END IF;
-      UPDATE public.spectrum_profiles SET credits=credits-600, music_chariot=true WHERE nickname=n;
+      IF p.credits < 200 THEN RAISE EXCEPTION 'Insufficient credits'; END IF;
+      UPDATE public.spectrum_profiles SET credits=credits-200, music_chariot=true WHERE nickname=n;
     END IF;
   ELSIF p_action = 'buy_dathir' THEN
     IF NOT p.music_dathir THEN
-      IF p.credits < 600 THEN RAISE EXCEPTION 'Insufficient credits'; END IF;
-      UPDATE public.spectrum_profiles SET credits=credits-600, music_dathir=true WHERE nickname=n;
+      IF p.credits < 200 THEN RAISE EXCEPTION 'Insufficient credits'; END IF;
+      UPDATE public.spectrum_profiles SET credits=credits-200, music_dathir=true WHERE nickname=n;
     END IF;
   ELSIF p_action = 'music_chariot' THEN
     IF NOT p.music_chariot THEN RAISE EXCEPTION 'Track not owned'; END IF;
@@ -84,6 +87,11 @@ BEGIN
     UPDATE public.spectrum_profiles SET music_choice='dathir' WHERE nickname=n;
   ELSIF p_action = 'music_auto' THEN
     UPDATE public.spectrum_profiles SET music_choice='' WHERE nickname=n;
+  ELSIF p_action = 'boss_music_default' THEN
+    UPDATE public.spectrum_profiles SET boss_music_alt=false WHERE nickname=n;
+  ELSIF p_action = 'boss_music_alt' THEN
+    IF NOT p.music_dathir THEN RAISE EXCEPTION 'Track not owned'; END IF;
+    UPDATE public.spectrum_profiles SET boss_music_alt=true WHERE nickname=n;
   ELSIF p_action = 'equip' THEN
     IF NOT p.boss_owned THEN RAISE EXCEPTION 'Skin not owned'; END IF;
     UPDATE public.spectrum_profiles SET boss_equipped=true WHERE nickname=n;
