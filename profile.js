@@ -25,10 +25,10 @@ const SpectrumProfile = (() => {
     el('shopButton').disabled=busy;
     el('closetButton').disabled=busy;el('playerButton').disabled=busy;
     const available=typeof profile?.music_chariot==='boolean';
-    for(const [id,key] of [['Chariot','chariot'],['Dathir','dathir']]){
-      const owned=profile?.['music_'+key],selected=profile?.music_choice===key;
-      el('buy'+id).disabled=busy||!available||owned||profile.credits<200;
-      el('buy'+id).textContent=owned?'已购买':available?'购买 · 200 信用点':'暂未开放';
+    for(const [id,key] of [['Chariot','chariot'],['Dathir','dathir'],['Scarlet','scarlet']]){
+      const owned=profile?.['music_'+key],selected=profile?.music_choice===key,trackAvailable=typeof owned==='boolean';
+      el('buy'+id).disabled=busy||!trackAvailable||owned||profile.credits<200;
+      el('buy'+id).textContent=owned?'已购买':trackAvailable?'购买 · 200 信用点':'暂未开放';
       el('play'+id).disabled=busy||!owned||selected;
       el('play'+id).textContent=selected?'使用中':owned?'使用':'未购买';
     }
@@ -76,7 +76,7 @@ const SpectrumProfile = (() => {
     el('playerButton').onclick=()=>show('player');
     el('profileDialog').addEventListener('close',()=>restoreMusic?.());
     for(const [button,showMusic] of [['shopSkins',false],['shopMusic',true]])el(button).onclick=()=>{el('skinShop').hidden=showMusic;el('musicShop').hidden=!showMusic;el('shopSkins').classList.toggle('active',!showMusic);el('shopMusic').classList.toggle('active',showMusic);if(!showMusic)restoreMusic?.()};
-    el('previewChariot').onclick=()=>preview?.('chariot');el('previewDathir').onclick=()=>preview?.('dathir');
+    el('previewChariot').onclick=()=>preview?.('chariot');el('previewDathir').onclick=()=>preview?.('dathir');el('previewScarlet').onclick=()=>preview?.('scarlet');
     for(const [id,label] of freeTracks){const row=document.createElement('article'),title=document.createElement('b'),play=document.createElement('button'),use=document.createElement('button');title.textContent=label;play.type=use.type='button';play.textContent='试听';use.id='useFree-'+id;use.textContent='使用';play.onclick=()=>preview?.(id);use.onclick=()=>{if(profile&&canOpen())run(async()=>apply(await request(profile.nickname,'music_free_'+id)))};row.append(title,play,use);el('freeTracks').append(row)}
 
     el('profileClose').onclick=()=>el('profileDialog').close();
@@ -86,7 +86,7 @@ const SpectrumProfile = (() => {
       if(!n||n.length>24)return;
       if(await run(async()=>{apply(await request(n,'open'));write(rememberedKey,n);await flush(n)}))el('profileDialog').close();
     };
-    for(const [id,action] of [['buySkin','buy'],['equipDefault','default'],['equipSkin','equip'],['buyChariot','buy_chariot'],['buyDathir','buy_dathir'],['playChariot','music_chariot'],['playDathir','music_dathir'],['musicAuto','music_auto'],['bossMusicDefault','boss_music_default'],['bossMusicAlt','boss_music_alt']])
+    for(const [id,action] of [['buySkin','buy'],['equipDefault','default'],['equipSkin','equip'],['buyChariot','buy_chariot'],['buyDathir','buy_dathir'],['buyScarlet','buy_scarlet'],['playChariot','music_chariot'],['playDathir','music_dathir'],['playScarlet','music_scarlet'],['musicAuto','music_auto'],['bossMusicDefault','boss_music_default'],['bossMusicAlt','boss_music_alt']])
       el(id).onclick=()=>{if(profile&&canOpen())run(async()=>apply(await request(profile.nickname,action)))};
     render();
     const n=read(rememberedKey,'');

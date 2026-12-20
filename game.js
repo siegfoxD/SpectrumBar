@@ -8,7 +8,7 @@ bossSkin.img.src=bossSkin.image;
 function appearance(c){return c.kind==='boss'&&SpectrumProfile.equipped?bossSkin:c}
 let creditMatch=null;
 let fighters=[],particles=[],shots=[],rings=[],slashes=[],labels=[],mode='solo',difficulty='normal',choosing=true,selection=[0,1],paused=false,ended=false,seconds=90,round=0,shake=0,freeze=0,flash=0,elapsed=0,last=performance.now(),calloutTimer=0,sound=false,audioCtx,keys=new Set(),view={x:0,y:0,s:1};
-const tapes={chariot:{bgm:'tape-chariot-v0326.mp3',theme:'THE CHARIOT · 娜菲莎主题曲'},dathir:{bgm:'tape-dathir-v0326.mp3',theme:'一隅的魔王（变调版） · 达提尔主题曲'}};
+const tapes={chariot:{bgm:'tape-chariot-v0326.mp3',theme:'THE CHARIOT · 娜菲莎主题曲'},dathir:{bgm:'tape-dathir-v0326.mp3',theme:'一隅的魔王（变调版） · 达提尔主题曲'},scarlet:{bgm:'Scarlet Dusk.mp3',theme:'Scarlet Dusk'}};
 const defaultTheme={bgm:'arcadion-lounge-v0315.mp3',theme:'阿卡狄亚休息室',bgmVolume:.4};
 let musicEnabled=true,roundTheme=null,musicGain=1;try{const v=localStorage.getItem('spectrumMusicGain');if(v!==null&&Number.isFinite(Number(v)))musicGain=clamp(Number(v),0,1)}catch{}
 const bgm=new Audio();bgm.preload='none';bgm.loop=true;bgm.volume=.4;
@@ -56,11 +56,21 @@ function audio(freq=100,volume=.045,duration=.15){if(!sound)return;try{audioCtx 
 function energyMax(f){return f.c.energyMax??100}
 function gainEnergy(f,amount){if(f.c.kind==='beam'&&f.overload>0)return;f.energy=clamp(f.energy+amount,0,energyMax(f))}
 function spawn(i){return {i,c:appearance(configs[selection[i]]),x:i?900:300,y:350,vx:i?-120:120,vy:i?80:-80,a:i?Math.PI:0,spin:0,hp:100,energy:0,atk:0,skill:0,boost:0,hit:0,trail:[],lastTrail:0,fangState:'home',fangs:[],fangDamage:0}}
-const statsVersion='0.3.28',statsUrl='https://itlxbflejpsrrgsnpagx.supabase.co/rest/v1/rpc/',statsKey='sb_publishable_lEWQSpF6FKR_FLKBgX2_hg__S6VbQR5';
+const statsVersion='0.3.29',statsPeriod=statsVersion.split('.').slice(0,2).join('.'),statsUrl='https://itlxbflejpsrrgsnpagx.supabase.co/rest/v1/rpc/',statsKey='sb_publishable_lEWQSpF6FKR_FLKBgX2_hg__S6VbQR5';
 let statsMatch=null;
 async function statsRpc(name,body){const r=await fetch(statsUrl+name,{method:'POST',headers:{apikey:statsKey,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('HTTP '+r.status);return name==='submit_spectrum_match'?null:r.json()}
 function recordStats(winning){const m=statsMatch;statsMatch=null;if(!m?.p_match_id)return;statsRpc('submit_spectrum_match',{...m,p_winner:winning?winning.i:-1}).catch(e=>console.warn('战绩上传失败',e))}
-async function showStats(){if(!choosing&&!ended)return;const panel=$('fighterStats');panel.showModal();$('statsStatus').textContent='读取中…';$('statsRows').replaceChildren();try{const rows=await statsRpc('get_spectrum_stats',{p_version:statsVersion});for(const [i,c] of configs.entries()){const r=rows.find(x=>x.fighter_id===i),tr=document.createElement('tr');for(const value of [c.name,r?.usage_rate==null?'—':Number(r.usage_rate).toFixed(2)+'%',r?.win_rate==null?'—':Number(r.win_rate).toFixed(2)+'%']){const td=document.createElement('td');td.textContent=value;tr.append(td)}$('statsRows').append(tr)}$('statsStatus').textContent='当前版本 · '+statsVersion}catch(e){$('statsStatus').textContent='暂时无法读取统计，请稍后重试'}}
+let statsRequest=0;
+async function loadPeriodStats(period){
+ const seq=++statsRequest;$('statsStatus').textContent='读取中…';$('statsRows').replaceChildren();
+ try{const rows=await statsRpc('get_spectrum_period_stats',{p_period:period});if(seq!==statsRequest)return;
+ for(const [i,c] of configs.entries()){const r=rows.find(x=>x.fighter_id===i),tr=document.createElement('tr');for(const value of [c.name,r?.games??0,r?.usage_rate==null?'—':Number(r.usage_rate).toFixed(2)+'%',r?.win_rate==null?'—':Number(r.win_rate).toFixed(2)+'%']){const td=document.createElement('td');td.textContent=value;tr.append(td)}$('statsRows').append(tr)}
+ $('statsStatus').textContent=(period===statsPeriod?'当前累计 · ':'历史统计 · ')+period+'.x';
+ }catch(e){if(seq===statsRequest)$('statsStatus').textContent='暂时无法读取统计，请稍后重试'}
+}
+async function showStats(){if(!choosing&&!ended)return;const panel=$('fighterStats'),select=$('statsPeriod');panel.showModal();select.replaceChildren();const add=(period,label)=>{const opt=document.createElement('option');opt.value=period;opt.textContent=label;select.append(opt)};add(statsPeriod,'当前累计 · '+statsPeriod+'.x');select.value=statsPeriod;select.onchange=()=>loadPeriodStats(select.value);const pending=loadPeriodStats(statsPeriod);
+ try{const periods=await statsRpc('get_spectrum_periods',{});for(const row of periods)if(row.period!==statsPeriod)add(row.period,'历史 · '+row.period+'.x')}catch(e){console.warn('历史统计列表读取失败',e)}await pending;
+}
 $('openStats').onclick=showStats;$('closeStats').onclick=()=>$('fighterStats').close();
 function reset(){creditMatch=null;$('creditReward').textContent='';statsMatch=mode==='auto'?null:{p_match_id:globalThis.crypto?.randomUUID?.()??null,p_version:statsVersion,p_mode:mode,p_fighter_1:selection[0],p_fighter_2:selection[1]};renderNeeded=true;lastHudUpdate=-Infinity;clearStick();keys.clear();fighters=[spawn(0),spawn(1)];particles=[];shots=[];rings=[];slashes=[];labels=[];seconds=90;shake=0;flash=0;freeze=0;elapsed=0;ended=false;paused=false;round++;updateHud();$('round').textContent='ROUND '+String(round).padStart(2,'0');$('overlay').classList.add('hidden');$('pauseLayer').classList.add('hidden');$('pause').textContent='暂停';announce('开 战', '#fff3da',.85)}
 function announce(s,c,t=1){$('callout').textContent=s;$('callout').style.color=c;$('callout').style.opacity=1;calloutTimer=t}
@@ -80,7 +90,7 @@ function evading(f){return f.evade>0}
 function hit(target,dmg,dir,push,color){if(ended||target.hp<=0||evading(target))return;dmg*=.52;target.hp=Math.max(0,target.hp-dmg);gainEnergy(target,dmg*1.4);target.vx+=Math.cos(dir)*push;target.vy+=Math.sin(dir)*push;target.spin+=rand(-4,4);target.hit=.16;shake=Math.max(shake,Math.min(16,dmg*1.5));freeze=Math.max(freeze,dmg>=6?.065:.025);burst(target.x,target.y,color,Math.floor(dmg*3+8),push+120);ring(target.x,target.y,color,65+dmg*5);labels.push({x:target.x,y:target.y-40,t:Math.round(dmg),life:.75,c:color});audio(90+dmg*6);if(target.hp<=0)finish()}
 function finish(){if(ended)return;ended=true;renderNeeded=true;const winning=fighters[0].hp===fighters[1].hp?null:fighters[fighters[0].hp>fighters[1].hp?0:1];const reward=creditMatch;creditMatch=null;const finishedRound=round;if(reward)SpectrumProfile.reward(reward.name,reward.id,msg=>{if(round===finishedRound&&ended&&!choosing)$('creditReward').textContent=msg});recordStats(winning);$('result').textContent=winning?winning.c.name+' 获胜':'平局';const token=round;setTimeout(()=>{if(round===token&&ended)$('overlay').classList.remove('hidden')},700)}
 function roll(f,ultimate=false){const r=5+Math.floor(Math.random()*6),label=r===10?'大成功':'成功';f.diceText='1d10='+r+' '+label;f.diceTime=ultimate?1.35:.85;f.critical=r===10;return r===10?1.65:.65+.12*(r-5)}
-function recoil(f,power){f.vx-=Math.cos(f.a)*power;f.vy-=Math.sin(f.a)*power;f.spin+=rand(-1.5,1.5)}
+function recoil(f,power){f.vx-=Math.cos(f.a)*power;f.vy-=Math.sin(f.a)*power;f.spin+=rand(-1,1)}
 function slow(f){return f.poison?.factor??1}
 function turnSign(f){return f.forced>0?0:(f.drunk>0?-1:1)*(f.c.kind==='buzz'?.75:1)}
 function poison(f,mult,critical){const duration=critical?8:6;f.poison={left:duration,next:.5,remaining:duration*2,damage:18*mult*.52/(duration*2),factor:critical?.65:.75};}
@@ -126,9 +136,33 @@ function tiniFire(f,type){
  if(type==='ult'){
   if(f.energy<energyMax(f))return;f.energy=0;const mult=roll(f,true);f.scytheTime=.75;
   slashes.push({kind:'tiniUlt',x:f.x,y:f.y,r:TINI_ULT_RADIUS,life:.55,max:.55,c:'#ff493a'});
-  if(f.field&&Math.hypot(f.x-f.field.x,f.y-f.field.y)<=TINI_ULT_RADIUS+f.field.radius){f.field.left=TINI_FIELD_TIME;if(!f.field.expanded){f.field.radius=75;f.field.expanded=true}ring(f.field.x,f.field.y,'#ffb6eb',f.field.radius,.5)}
-  if(Math.hypot(o.x-f.x,o.y-f.y)<=TINI_ULT_RADIUS)hit(o,28*mult,angle(f,o),420,'#ff6045');
+  const field=f.field,linked=field&&field.left>0&&Math.hypot(f.x-field.x,f.y-field.y)<=TINI_ULT_RADIUS+field.radius;
+  if(linked){f.field=null;explodeTiniField(f,field,mult)}
+  if(Math.hypot(o.x-f.x,o.y-f.y)<=TINI_ULT_RADIUS)hit(o,(linked?24:28)*mult,angle(f,o),420,'#ff6045');
   shake=Math.max(shake,10);audio(98,.075,.3);
+ }
+}
+// Large ultimate waves: independent, straight projectiles with at most three reflections.
+function explodeTiniField(f,field,mult){
+ const a=Math.random()*TAU;
+ burst(field.x,field.y,'#ff8cda',42,360);ring(field.x,field.y,'#ffb6eb',115,.45);
+ for(let i=0;i<3;i++){const q=a+i*TAU/3;shots.push({x:field.x,y:field.y,vx:Math.cos(q)*700,vy:Math.sin(q)*700,life:10,c:'#ff8cda',owner:f.i,r:28,dmg:6*mult,push:170,soundWave:true,bigWave:true,bounces:0,energyGain:0})}
+}
+function advanceTiniBounce(s,dt){
+ let remaining=dt;
+ const target=fighters[1-s.owner],xmin=s.r,xmax=W-s.r,ymin=95+s.r,ymax=H-s.r;
+ for(let steps=0;remaining>1e-8&&s.life>0&&!ended&&steps<8;steps++){
+  const tx=s.vx>0?(xmax-s.x)/s.vx:s.vx<0?(xmin-s.x)/s.vx:Infinity;
+  const ty=s.vy>0?(ymax-s.y)/s.vy:s.vy<0?(ymin-s.y)/s.vy:Infinity;
+  const t=Math.max(0,Math.min(remaining,tx,ty)),ox=s.x,oy=s.y;
+  s.x=clamp(ox+s.vx*t,xmin,xmax);s.y=clamp(oy+s.vy*t,ymin,ymax);
+  if(target.c.kind==='boss'&&fangPoints(target).some(p=>segmentDistance(p.x,p.y,ox,oy,s.x,s.y)<22+s.r)){s.life=0;burst(s.x,s.y,'#ffb45e',5,90);break}
+  if(!evading(target)&&segmentDistance(target.x,target.y,ox,oy,s.x,s.y)<48+s.r){s.life=0;hit(target,s.dmg,Math.atan2(s.vy,s.vx),s.push,s.c);break}
+  remaining-=t;const wallX=tx<=t+1e-8,wallY=ty<=t+1e-8;
+  if(!wallX&&!wallY)break;
+  if(s.bounces>=3){s.life=0;break}
+  if(wallX)s.vx=-s.vx;if(wallY)s.vy=-s.vy;
+  s.bounces++;s.dmg*=.5;s.push*=.5;
  }
 }
 // React once to a successfully released enemy J, not to each projectile.
@@ -150,7 +184,7 @@ function steerTiniWave(s,target,dt){
  const speed=Math.hypot(s.vx,s.vy);s.vx=Math.cos(next)*speed;s.vy=Math.sin(next)*speed;
 }
 function drawTiniField(d){ctx.save();ctx.globalAlpha=Math.min(1,d.left/.3);ctx.fillStyle='#cf40b82c';ctx.strokeStyle='#ec70dc';ctx.lineWidth=2;ctx.beginPath();ctx.arc(d.x,d.y,d.radius,0,TAU);ctx.fill();ctx.stroke();ctx.strokeStyle='#ffd1f2aa';ctx.beginPath();ctx.arc(d.x,d.y,d.radius*(.62+.14*Math.sin(elapsed*9)),0,TAU);ctx.stroke();ctx.restore()}
-function drawTiniWave(s){const a=Math.atan2(s.vy,s.vx);ctx.save();ctx.translate(s.x,s.y);ctx.rotate(a);for(let j=0;j<3;j++){ctx.strokeStyle=j===0?'#ffe3fa':s.homing?'#ffb0ef':s.c;ctx.lineWidth=j===0?3:4;ctx.beginPath();ctx.ellipse(-j*12,0,10,24-j*4,0,-1.35,1.35);ctx.stroke()}ctx.restore()}
+function drawTiniWave(s){const a=Math.atan2(s.vy,s.vx);ctx.save();ctx.translate(s.x,s.y);ctx.rotate(a);if(s.bigWave){ctx.scale(1.75,1.75);ctx.globalAlpha*=Math.pow(.65,s.bounces)}for(let j=0;j<3;j++){ctx.strokeStyle=j===0?'#ffe3fa':s.homing?'#ffb0ef':s.c;ctx.lineWidth=j===0?3:4;ctx.beginPath();ctx.ellipse(-j*12,0,10,24-j*4,0,-1.35,1.35);ctx.stroke()}ctx.restore()}
 function drawTiniUlt(s){const t=1-s.life/s.max;ctx.save();ctx.globalAlpha=Math.min(1,s.life/s.max*2);ctx.strokeStyle='#ff4e35';ctx.lineWidth=20;ctx.beginPath();ctx.arc(s.x,s.y,s.r*(.3+.7*t),0,TAU);ctx.stroke();ctx.strokeStyle='#ffd3ee';ctx.lineWidth=4;ctx.stroke();ctx.restore()}
 function drawTiniWeapon(f){const scythe=f.scytheTime>0,im=tiniWeaponArt(scythe);if(!im)return;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.a+(f.i===0?0:Math.PI)+(scythe?TAU*(1-f.scytheTime/.75):0));ctx.drawImage(im,scythe?12:22,-im.height*.55);ctx.restore()}
 function thrust(f){if(f.boost>0)return;f.boost=.16;f.vx+=Math.cos(f.a)*210*slow(f);f.vy+=Math.sin(f.a)*210*slow(f);burst(f.x-Math.cos(f.a)*38,f.y-Math.sin(f.a)*38,f.c.color,8,140)}
@@ -204,7 +238,7 @@ function update(dt){if(paused||choosing)return;if(ended){shake*=Math.pow(.02,dt)
 for(const f of activeDashes){if(ended)break;const d=f.dash;if(!d)continue;const o=fighters[1-f.i],p=previous[f.i],q=previous[o.i],t=dashContact(p.x,p.y,f.x,f.y,q.x,q.y,o.x,o.y);if(t!==null&&!evading(o)){f.x=p.x+(f.x-p.x)*t;f.y=p.y+(f.y-p.y)*t;f.dash=null;f.vx=Math.cos(d.a)*180;f.vy=Math.sin(d.a)*180;hit(o,d.dmg,d.a,420,f.c.light);if(!ended){o.forced=d.critical?1.5:1.2;o.forcedRate=TAU*(d.critical?3:2)/o.forced;o.spin=0;o.dash=null}lightning(f,o,'#ffdb76',.3,10);ring(o.x,o.y,f.c.light,125,.4)}else if(d.left<=0||f.x<=85||f.x>=W-85||f.y<=155||f.y>=H-85){f.dash=null;f.vx*=.35;f.vy*=.35}}if(ended)return;
 const [a,b]=fighters;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<102&&d>0){let nx=dx/d,ny=dy/d,over=(102-d)/2;if(!a.charge){a.x-=nx*over*(b.charge?2:1);a.y-=ny*over*(b.charge?2:1)}if(!b.charge){b.x+=nx*over*(a.charge?2:1);b.y+=ny*over*(a.charge?2:1)}const v=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(v<0){a.vx+=v*nx;b.vx-=v*nx;a.vy+=v*ny;b.vy-=v*ny;burst((a.x+b.x)/2,(a.y+b.y)/2,'#edefef',13,200);shake=Math.max(shake,4);a.spin-=2;b.spin+=2}}
 for(const f of fighters)if(f.c.kind==='boss')bossContact(f,fighters[1-f.i],dt);if(ended)return;
-for(const s of shots){if(ended)break;s.life-=dt;steerTiniWave(s,fighters[1-s.owner],dt);const ox=s.x,oy=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;const f=fighters[1-s.owner],vx=s.x-ox,vy=s.y-oy,tt=clamp(((f.x-ox)*vx+(f.y-oy)*vy)/(vx*vx+vy*vy||1),s.wide?-100/(Math.hypot(vx,vy)||1):0,1);if(f.c.kind==='boss'&&s.life>0){const blocked=fangPoints(f).some(p=>segmentDistance(p.x,p.y,ox,oy,s.x,s.y)<22+s.r);if(blocked){s.life=0;burst(s.x,s.y,'#ffb45e',5,90)}}if(!evading(f)&&Math.hypot(ox+vx*tt-f.x,oy+vy*tt-f.y)<48+s.r&&s.life>0){s.life=0;if(s.drink==='ult')shatter(s,f);hit(f,s.dmg,Math.atan2(s.vy,s.vx),s.push,s.c);if(s.thrustBlade&&!ended){f.forced=s.critical?1.5:1.2;f.forcedRate=TAU*(s.critical?3:2)/f.forced;f.spin=0}gainEnergy(fighters[s.owner],s.energyGain??5)}if(s.x<0||s.x>W||s.y<95||s.y>H)s.life=0}shots=shots.filter(s=>s.life>0);const drag=Math.pow(.12,dt);for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=drag;p.vy*=drag;p.life-=dt}particles=particles.filter(p=>p.life>0);for(const list of [rings,slashes,labels])for(const p of list)p.life-=dt;rings=rings.filter(p=>p.life>0);slashes=slashes.filter(p=>p.life>0);labels=labels.filter(p=>p.life>0)}
+for(const s of shots){if(ended)break;s.life-=dt;if(s.bigWave){if(s.life>0)advanceTiniBounce(s,dt);continue}steerTiniWave(s,fighters[1-s.owner],dt);const ox=s.x,oy=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;const f=fighters[1-s.owner],vx=s.x-ox,vy=s.y-oy,tt=clamp(((f.x-ox)*vx+(f.y-oy)*vy)/(vx*vx+vy*vy||1),s.wide?-100/(Math.hypot(vx,vy)||1):0,1);if(f.c.kind==='boss'&&s.life>0){const blocked=fangPoints(f).some(p=>segmentDistance(p.x,p.y,ox,oy,s.x,s.y)<22+s.r);if(blocked){s.life=0;burst(s.x,s.y,'#ffb45e',5,90)}}if(!evading(f)&&Math.hypot(ox+vx*tt-f.x,oy+vy*tt-f.y)<48+s.r&&s.life>0){s.life=0;if(s.drink==='ult')shatter(s,f);hit(f,s.dmg,Math.atan2(s.vy,s.vx),s.push,s.c);if(s.thrustBlade&&!ended){f.forced=s.critical?1.5:1.2;f.forcedRate=TAU*(s.critical?3:2)/f.forced;f.spin=0}gainEnergy(fighters[s.owner],s.energyGain??5)}if(s.x<0||s.x>W||s.y<95||s.y>H)s.life=0}shots=shots.filter(s=>s.life>0);const drag=Math.pow(.12,dt);for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=drag;p.vy*=drag;p.life-=dt}particles=particles.filter(p=>p.life>0);for(const list of [rings,slashes,labels])for(const p of list)p.life-=dt;rings=rings.filter(p=>p.life>0);slashes=slashes.filter(p=>p.life>0);labels=labels.filter(p=>p.life>0)}
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(1.5,devicePixelRatio||1,Math.sqrt(1150000/Math.max(1,r.width*r.height)));canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));renderNeeded=true;const s=Math.min(canvas.width/W,canvas.height/H);view={s,x:(canvas.width-W*s)/2,y:(canvas.height-H*s)/2}}
 if(typeof ResizeObserver==="function")new ResizeObserver(resize).observe(arena);else window.addEventListener("resize",resize);resize();
 function line(x,y,x2,y2,c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}

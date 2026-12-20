@@ -132,3 +132,5 @@ main.lobby-open{height:auto;min-height:100vh;min-height:100dvh}
  main:not(.lobby-open) #hint{display:none}
  main:not(.lobby-open) footer button{padding:4px 8px}
 }
+
+#statsPeriod{background:#211d2b;color:#eee;border:1px solid #62536d;border-radius:6px;padding:6px 9px;margin-left:8px;max-width:65%} #fighterStats th,#fighterStats td{padding:8px 4px}
