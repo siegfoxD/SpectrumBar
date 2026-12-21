@@ -23,7 +23,7 @@ const SpectrumProfile = (() => {
     el('profileSubmit').disabled=busy;
     el('profileClose').disabled=busy;
     el('shopButton').disabled=busy;
-    el('closetButton').disabled=busy;el('playerButton').disabled=busy;
+    el('closetButton').disabled=busy;el('playerButton').disabled=busy;el('gachaButton').disabled=busy;
     const available=typeof profile?.music_chariot==='boolean';
     for(const [id,key] of [['Chariot','chariot'],['Dathir','dathir'],['Scarlet','scarlet']]){
       const owned=profile?.['music_'+key],selected=profile?.music_choice===key,trackAvailable=typeof owned==='boolean';
@@ -61,19 +61,19 @@ const SpectrumProfile = (() => {
   }
   function show(section){
     if(!canOpen()||busy)return;
-    if(!profile&&section!=='login')section='login';
-    el('profileTitle').textContent=({login:'登记昵称',shop:'商城',closet:'更衣室',player:'唱片机'})[section];
-    for(const key of ['login','shop','closet','player'])el('profile-'+key).hidden=key!==section;
+    if(!profile&&section!=='login'&&section!=='gacha')section='login';
+    el('profileTitle').textContent=({login:'登记昵称',shop:'商城',closet:'更衣室',player:'唱片机',gacha:'头像扭蛋机'})[section];
+    for(const key of ['login','shop','closet','player','gacha'])el('profile-'+key).hidden=key!==section;
     if(section==='login')el('nicknameInput').value=profile?.nickname??read(rememberedKey,'');
     status();if(!el('profileDialog').open)el('profileDialog').showModal();
-    if(section!=='login')run(async()=>{await flush(profile.nickname);apply(await request(profile.nickname,'open'))});
+    if(section!=='login'&&section!=='gacha')run(async()=>{await flush(profile.nickname);apply(await request(profile.nickname,'open'))});
   }
   function init(opts){
     rpc=opts.rpc;refreshUI=opts.refresh;canOpen=opts.canOpen;preview=opts.preview;restoreMusic=opts.restoreMusic;
     el('profileName').onclick=()=>show('login');
     el('shopButton').onclick=()=>show('shop');
     el('closetButton').onclick=()=>show('closet');
-    el('playerButton').onclick=()=>show('player');
+    el('playerButton').onclick=()=>show('player');el('gachaButton').onclick=()=>show('gacha');
     el('profileDialog').addEventListener('close',()=>restoreMusic?.());
     for(const [button,showMusic] of [['shopSkins',false],['shopMusic',true]])el(button).onclick=()=>{el('skinShop').hidden=showMusic;el('musicShop').hidden=!showMusic;el('shopSkins').classList.toggle('active',!showMusic);el('shopMusic').classList.toggle('active',showMusic);if(!showMusic)restoreMusic?.()};
     el('previewChariot').onclick=()=>preview?.('chariot');el('previewDathir').onclick=()=>preview?.('dathir');el('previewScarlet').onclick=()=>preview?.('scarlet');

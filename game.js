@@ -56,7 +56,7 @@ function audio(freq=100,volume=.045,duration=.15){if(!sound)return;try{audioCtx 
 function energyMax(f){return f.c.energyMax??100}
 function gainEnergy(f,amount){if(f.c.kind==='beam'&&f.overload>0)return;f.energy=clamp(f.energy+amount,0,energyMax(f))}
 function spawn(i){return {i,c:appearance(configs[selection[i]]),x:i?900:300,y:350,vx:i?-120:120,vy:i?80:-80,a:i?Math.PI:0,spin:0,hp:100,energy:0,atk:0,skill:0,boost:0,hit:0,trail:[],lastTrail:0,fangState:'home',fangs:[],fangDamage:0}}
-const statsVersion='0.3.30',statsPeriod=statsVersion.split('.').slice(0,2).join('.'),statsUrl='https://itlxbflejpsrrgsnpagx.supabase.co/rest/v1/rpc/',statsKey='sb_publishable_lEWQSpF6FKR_FLKBgX2_hg__S6VbQR5';
+const statsVersion='0.3.31',statsPeriod=statsVersion.split('.').slice(0,2).join('.'),statsUrl='https://itlxbflejpsrrgsnpagx.supabase.co/rest/v1/rpc/',statsKey='sb_publishable_lEWQSpF6FKR_FLKBgX2_hg__S6VbQR5';
 let statsMatch=null;
 async function statsRpc(name,body){const r=await fetch(statsUrl+name,{method:'POST',headers:{apikey:statsKey,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('HTTP '+r.status);return name==='submit_spectrum_match'?null:r.json()}
 function recordStats(winning){const m=statsMatch;statsMatch=null;if(!m?.p_match_id)return;statsRpc('submit_spectrum_match',{...m,p_winner:winning?winning.i:-1}).catch(e=>console.warn('战绩上传失败',e))}

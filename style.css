@@ -140,3 +140,17 @@ main.lobby-open{height:auto;min-height:100vh;min-height:100dvh}
 #lobby .random-card{display:grid;place-items:center;color:#e8cdaa}
 #lobby .random-card span{font-size:clamp(32px,5vw,70px);line-height:1;font-weight:700}
 #lobby .random-card.active::after{display:none}
+
+/* Empty avatar slot and construction-only capsule machine. */
+.profile-identity{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}
+.profile-avatar{display:inline-block;width:32px;height:32px;flex:0 0 32px;aspect-ratio:1;border:1px solid #6a596c;border-radius:50%;background:#211d2b;box-sizing:border-box}
+#profile-gacha{text-align:center;padding:14px 0}
+.gacha-machine{width:150px;margin:8px auto 14px;display:grid;justify-items:center;filter:drop-shadow(0 5px 9px #0005)}
+.gacha-glass{width:138px;height:126px;border:3px solid #b7a797;border-radius:58% 58% 20% 20%;background:linear-gradient(130deg,#dbc5b31a,#211d2b 70%);box-sizing:border-box}
+.gacha-base{width:150px;height:75px;background:linear-gradient(150deg,#71505b,#362939);border:2px solid #b7a797;border-radius:12px 12px 22px 22px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;box-sizing:border-box}
+.gacha-dial{width:25px;height:25px;border:3px solid #b7a797;border-radius:50%;background:#2a2633;box-sizing:border-box}
+.gacha-chute{width:37px;height:12px;background:#161320;border:1px solid #b7a797;border-radius:5px}
+.gacha-status{color:#edd0a4;margin:10px 0}
+.gacha-draw{min-width:110px}
+#lobby .random-card{position:relative}
+#lobby .random-card span{position:absolute;inset:0;display:grid;place-items:center;text-align:center;margin:0;padding:0;transform:none}
