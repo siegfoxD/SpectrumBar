@@ -134,3 +134,9 @@ main.lobby-open{height:auto;min-height:100vh;min-height:100dvh}
 }
 
 #statsPeriod{background:#211d2b;color:#eee;border:1px solid #62536d;border-radius:6px;padding:6px 9px;margin-left:8px;max-width:65%} #fighterStats th,#fighterStats td{padding:8px 4px}
+
+/* Keep a compact two-row desktop roster with the ninth random option. */
+@media(min-width:851px){#lobby .roster{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#lobby .random-card{display:grid;place-items:center;color:#e8cdaa}
+#lobby .random-card span{font-size:clamp(32px,5vw,70px);line-height:1;font-weight:700}
+#lobby .random-card.active::after{display:none}
