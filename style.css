@@ -154,3 +154,6 @@ main.lobby-open{height:auto;min-height:100vh;min-height:100dvh}
 .gacha-draw{min-width:110px}
 #lobby .random-card{position:relative}
 #lobby .random-card span{position:absolute;inset:0;display:grid;place-items:center;text-align:center;margin:0;padding:0;transform:none}
+
+.round-countdown{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2;color:#ffe2b1;font-size:clamp(64px,10vw,144px);font-weight:900;line-height:1;text-shadow:0 4px 0 #392633,0 0 28px #f0ab6680}
+.round-countdown.hidden{display:none}

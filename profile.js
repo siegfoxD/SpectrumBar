@@ -20,6 +20,13 @@ const SpectrumProfile = (() => {
     el('equipSkin').textContent=profile?.boss_equipped?'使用中':profile?.boss_owned?'穿戴':'未购买';
     el('equipDefault').disabled=busy||!profile||!profile.boss_equipped;
     el('equipDefault').textContent=profile?.boss_equipped?'穿戴':'使用中';
+    const falconAvailable=typeof profile?.falcon_owned==='boolean';
+    el('buyFalcon').disabled=busy||!falconAvailable||profile.falcon_owned||profile.credits<600;
+    el('buyFalcon').textContent=profile?.falcon_owned?'已购买':falconAvailable?'购买 · 600 信用点':'暂未开放';
+    el('falconEquip').disabled=busy||!profile?.falcon_owned||profile.falcon_equipped;
+    el('falconEquip').textContent=profile?.falcon_equipped?'使用中':profile?.falcon_owned?'穿戴':'未购买';
+    el('falconDefault').disabled=busy||!profile?.falcon_equipped;
+    el('falconDefault').textContent=profile?.falcon_equipped?'穿戴':'使用中';
     el('profileSubmit').disabled=busy;
     el('profileClose').disabled=busy;
     el('shopButton').disabled=busy;
@@ -86,7 +93,7 @@ const SpectrumProfile = (() => {
       if(!n||n.length>24)return;
       if(await run(async()=>{apply(await request(n,'open'));write(rememberedKey,n);await flush(n)}))el('profileDialog').close();
     };
-    for(const [id,action] of [['buySkin','buy'],['equipDefault','default'],['equipSkin','equip'],['buyChariot','buy_chariot'],['buyDathir','buy_dathir'],['buyScarlet','buy_scarlet'],['playChariot','music_chariot'],['playDathir','music_dathir'],['playScarlet','music_scarlet'],['musicAuto','music_auto'],['bossMusicDefault','boss_music_default'],['bossMusicAlt','boss_music_alt']])
+    for(const [id,action] of [['buyFalcon','buy_falcon'],['falconEquip','equip_falcon'],['falconDefault','default_falcon'],['buySkin','buy'],['equipDefault','default'],['equipSkin','equip'],['buyChariot','buy_chariot'],['buyDathir','buy_dathir'],['buyScarlet','buy_scarlet'],['playChariot','music_chariot'],['playDathir','music_dathir'],['playScarlet','music_scarlet'],['musicAuto','music_auto'],['bossMusicDefault','boss_music_default'],['bossMusicAlt','boss_music_alt']])
       el(id).onclick=()=>{if(profile&&canOpen())run(async()=>apply(await request(profile.nickname,action)))};
     render();
     const n=read(rememberedKey,'');
@@ -106,6 +113,6 @@ const SpectrumProfile = (() => {
       onStatus('+200 信用点');
     }catch(e){console.warn('信用点待同步',e);onStatus('200 信用点待同步 · 下次联网重试')}
   }
-  return {init,start,reward,show,get name(){return profile?.nickname??null},get equipped(){return !!profile?.boss_equipped},get music(){return profile?.music_choice||''},get bossMusic(){return !!profile?.boss_music_alt&&!!profile?.music_dathir}};
+  return {init,start,reward,show,get name(){return profile?.nickname??null},get equipped(){return !!profile?.boss_equipped},get falconEquipped(){return !!profile?.falcon_equipped},get music(){return profile?.music_choice||''},get bossMusic(){return !!profile?.boss_music_alt&&!!profile?.music_dathir}};
 })();
 
